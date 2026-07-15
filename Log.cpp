@@ -112,7 +112,10 @@ bool Logger::ParseConfig(const std::string& confPath) {
         else if (key == "logFilePath")    cfg.logFilePath   = val;
         else if (key == "logMixSize")     cfg.logMixSize    = std::stoi(val);
         else if (key == "logBehavior")    cfg.logBehavior   = std::stoi(val);
-        else if (key == "logEffectDay")   cfg.logEffectDay  = std::stoi(val);
+        else if (key == "logEffectDay")    cfg.logEffectDay    = std::stoi(val);
+        else if (key == "logEffectHour")   cfg.logEffectHour   = std::stoi(val);
+        else if (key == "logEffectMinute") cfg.logEffectMinute = std::stoi(val);
+        else if (key == "logEffectSecond") cfg.logEffectSecond = std::stoi(val);
     }
     m_cfg = cfg;
     return true;
@@ -213,13 +216,18 @@ void Logger::CheckRotation() {
 }
 
 void Logger::CleanOldLogs() {
-    if (m_cfg.logEffectDay <= 0) return;
+    // 汇总各时间单位，全部为 0 则不清理
+    time_t totalSeconds = (time_t)m_cfg.logEffectDay    * 86400
+                        + (time_t)m_cfg.logEffectHour   * 3600
+                        + (time_t)m_cfg.logEffectMinute * 60
+                        + (time_t)m_cfg.logEffectSecond;
+    if (totalSeconds <= 0) return;
 
     DIR* dir = opendir(m_cfg.logFilePath.c_str());
     if (!dir) return;
 
     time_t now = time(nullptr);
-    time_t cutoff = now - (time_t)m_cfg.logEffectDay * 86400;
+    time_t cutoff = now - totalSeconds;
 
     struct dirent* ent;
     while ((ent = readdir(dir)) != nullptr) {

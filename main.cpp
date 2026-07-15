@@ -12,11 +12,11 @@ int main() {
     }
 
     // 2. 多级别日志
-    log.Log(LOG_DEBUG, "这是一条调试日志, value=100");
-    log.Log(LOG_INFO,  "这是一条信息日志, name=hello");
-    log.Log(LOG_WARN,  "这是一条警告日志, temp=36.5");
-    log.Log(LOG_ERROR, "这是一条错误日志, code=-1");
-    log.Log(LOG_FATAL, "这是一条致命日志");
+    log.Log(LOG_DEBUG, (char*)"这是一条调试日志, value=100");
+    log.Log(LOG_INFO,  (char*)"这是一条信息日志, name=hello");
+    log.Log(LOG_WARN,  (char*)"这是一条警告日志, temp=36.5");
+    log.Log(LOG_ERROR, (char*)"这是一条错误日志, code=-1");
+    log.Log(LOG_FATAL, (char*)"这是一条致命日志");
 
     // 3. 多线程写日志 (测试线程安全)
     std::thread t1([&log] {

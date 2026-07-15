@@ -35,7 +35,10 @@ struct LogConfig {
     std::string logFilePath;      // 日志文件保存目录
     int         logMixSize    = 20;    // 单个日志文件最大大小 (MB)
     int         logBehavior   = 1;     // 达到上限行为: 0=继续写入, 1=新建文件
-    int         logEffectDay  = 180;   // 日志文件有效天数
+    int         logEffectDay    = 180;  // 日志文件有效天数
+    int         logEffectHour   = 0;    // 日志文件有效小时数
+    int         logEffectMinute = 0;    // 日志文件有效分钟数
+    int         logEffectSecond = 0;    // 日志文件有效秒数
 };
 
 /// 日志类

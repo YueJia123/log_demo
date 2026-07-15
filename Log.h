@@ -51,7 +51,7 @@ public:
     void SetConfig(const LogConfig& cfg);
 
     /// 写日志
-    void Log(int level, const char* file, int line, const char* fmt, ...);
+    void Log(int level, char* fmt);
 
     /// 停止日志线程
     void Shutdown();
@@ -62,10 +62,12 @@ private:
     // 去除字符串首尾空白
     static std::string Trim(const std::string& s);
 
-    // 打开/切换日志文件
-    bool OpenLogFile();
+    // 打开/切换日志文件 (生成带时间戳的文件名)
+    bool OpenLogFile(char *strFileName = nullptr);
     // 检查是否需要滚动文件
     void CheckRotation();
+    // 生成时间戳字符串 (用于文件名)
+    static std::string MakeTimestamp();
     // 清理过期日志
     void CleanOldLogs();
     // 格式化当前时间字符串
@@ -83,6 +85,7 @@ private:
     LogConfig   m_cfg;
     std::mutex  m_mutex;
     std::ofstream m_ofs;
+    std::string m_currentFileName;  // 当前日志文件名
 
     // 异步队列
     std::queue<std::string> m_queue;

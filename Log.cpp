@@ -12,7 +12,7 @@
 #include <algorithm>
 
 Logger::Logger() {
-    
+
 }
 
 Logger::~Logger() {
@@ -79,10 +79,14 @@ bool Logger::ParseConfig(const std::string& confPath) {
         std::string key = Trim(line.substr(0, pos));
         std::string val = Trim(line.substr(pos + 1));
 
-        if (key == "logSwitch")           cfg.logSwitch           = (val == "on" || val == "1" || val == "true");
-        else if (key == "logFileSwitch")  cfg.logFileSwitch       = (val == "on" || val == "1" || val == "true");
-        else if (key == "logTerminalSwitch") cfg.logTerminalSwitch = (val == "on" || val == "1" || val == "true");
-        else if (key == "logFileQueueSwitch") cfg.logFileQueueSwitch = (val == "on" || val == "1" || val == "true");
+        if (key == "logSwitch")           
+            cfg.logSwitch           = (val == "on" || val == "1" || val == "true");
+        else if (key == "logFileSwitch")  
+            cfg.logFileSwitch       = (val == "on" || val == "1" || val == "true");
+        else if (key == "logTerminalSwitch") 
+            cfg.logTerminalSwitch = (val == "on" || val == "1" || val == "true");
+        else if (key == "logFileQueueSwitch") 
+            cfg.logFileQueueSwitch = (val == "on" || val == "1" || val == "true");
         else if (key == "logOutputLevelFile") {
             // 取最小值作为阈值
             std::stringstream ss(val);
@@ -122,7 +126,8 @@ std::string Logger::Trim(const std::string& s) {
 }
 
 // ====================== 日志写入 ======================
-void Logger::Log(int level, const char* file, int line, const char* fmt, ...) {
+void Logger::Log(int level, char* fmt) 
+{
     if (!m_cfg.logSwitch) return;
 
     // 等级过滤: 至少要通过文件或终端其中一个的阈值才写
@@ -130,21 +135,14 @@ void Logger::Log(int level, const char* file, int line, const char* fmt, ...) {
         return;
 
     // 格式化用户消息
-    char buf[4096];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, args);
-    va_end(args);
-
-    // 提取文件名 (不含路径)
-    const char* filename = strrchr(file, '/');
-    filename = filename ? filename + 1 : file;
+    //char buf[4096] = {0};
+    //sprintf(buf, "%s", fmt);
 
     // 组装完整日志行
-    // 格式: [2026-07-15 13:00:00] [INFO ] [main.cpp:42] message
-    std::string logLine = "[" + GetTimeStr() + "] [" + LevelStr(level) + "] [" +
-                          std::string(filename) + ":" + std::to_string(line) + "] " +
-                          std::string(buf) + "\n";
+    // 格式: [2026-07-15 13:00:00] [INFO ] message
+    //std::string logLine = "[" + GetTimeStr() + "] [" + LevelStr(level) + "] " + std::string(buf) + "\n";
+    std::string logLine = "[" + GetTimeStr() + "] [" + LevelStr(level) + "] " + std::string(fmt) + "\n";
+
 
     if (m_cfg.logFileQueueSwitch) {
         // 异步: 放入队列 (携带等级信息)
@@ -180,41 +178,37 @@ void Logger::WriteLog(int level, const std::string& msg) {
 }
 
 // ====================== 文件管理 ======================
-bool Logger::OpenLogFile() {
+bool Logger::OpenLogFile(char *strFileName) {
     if (m_ofs.is_open()) m_ofs.close();
 
-    std::string fullPath = m_cfg.logFilePath + "/" + m_cfg.logName + ".log";
+    if (strFileName != nullptr) {
+        m_currentFileName = std::string(strFileName);
+    } else {
+        m_currentFileName = m_cfg.logName + "_" + MakeTimestamp() + ".log";
+    }
+    std::string fullPath = m_cfg.logFilePath + "/" + m_currentFileName;
     m_ofs.open(fullPath, std::ios::app);
     return m_ofs.is_open();
 }
 
 void Logger::CheckRotation() {
     if (!m_ofs.is_open()) return;
-    if (m_cfg.logBehavior != 1) return;
 
-    // 获取当前文件大小
-    std::string fullPath = m_cfg.logFilePath + "/" + m_cfg.logName + ".log";
+    // 检查当前文件是否还存在 (可能被外部删除)
+    std::string fullPath = m_cfg.logFilePath + "/" + m_currentFileName;
     struct stat st;
-    if (stat(fullPath.c_str(), &st) != 0) return;
+    if (stat(fullPath.c_str(), &st) != 0) {
+        OpenLogFile((char*)m_currentFileName.c_str());
+        return;
+    }
+
+    if (m_cfg.logBehavior != 1) return;
 
     long maxBytes = (long)m_cfg.logMixSize * 1024 * 1024;
     if (st.st_size < maxBytes) return;
 
-    // 关闭当前文件
-    m_ofs.close();
-
-    // 重命名为带时间戳的归档文件
-    time_t now = time(nullptr);
-    struct tm tm_now;
-    localtime_r(&now, &tm_now);
-    char ts[64];
-    strftime(ts, sizeof(ts), "%Y%m%d_%H%M%S", &tm_now);
-
-    std::string archiveName = m_cfg.logFilePath + "/" + m_cfg.logName + "_" + ts + ".log";
-    rename(fullPath.c_str(), archiveName.c_str());
-
-    // 打开新文件
-    m_ofs.open(fullPath, std::ios::app);
+    // 达到大小限制, 创建新的带时间戳的文件
+    OpenLogFile();
     CleanOldLogs();
 }
 
@@ -232,7 +226,7 @@ void Logger::CleanOldLogs() {
         std::string name(ent->d_name);
         // 只处理以 logName 开头的日志文件
         if (name.find(m_cfg.logName) != 0) continue;
-        if (name == m_cfg.logName + ".log") continue; // 跳过当前日志文件
+        if (name == m_currentFileName) continue; // 跳过当前日志文件
 
         std::string fullPath = m_cfg.logFilePath + "/" + name;
         struct stat st;
@@ -314,6 +308,15 @@ void Logger::QueueWorker() {
 }
 
 // ====================== 工具函数 ======================
+std::string Logger::MakeTimestamp() {
+    time_t now = time(nullptr);
+    struct tm tm_now;
+    localtime_r(&now, &tm_now);
+    char ts[64];
+    strftime(ts, sizeof(ts), "%Y%m%d_%H%M%S", &tm_now);
+    return std::string(ts);
+}
+
 std::string Logger::GetTimeStr() {
     time_t now = time(nullptr);
     struct tm tm_now;

@@ -11,12 +11,6 @@
 #include <sstream>
 #include <algorithm>
 
-// ====================== 单例 ======================
-Logger* Logger::Instance() {
-    static Logger instance;
-    return &instance;
-}
-
 Logger::~Logger() {
     Shutdown();
 }

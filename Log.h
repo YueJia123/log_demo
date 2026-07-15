@@ -38,10 +38,11 @@ struct LogConfig {
     int         logEffectDay  = 180;   // 日志文件有效天数
 };
 
-/// 日志类 (线程安全单例)
+/// 日志类
 class Logger {
 public:
-    static Logger* Instance();
+    Logger() = default;
+    ~Logger();
 
     /// 从配置文件初始化
     bool Init(const std::string& confPath);
@@ -56,11 +57,6 @@ public:
     void Shutdown();
 
 private:
-    Logger() = default;
-    ~Logger();
-    Logger(const Logger&) = delete;
-    Logger& operator=(const Logger&) = delete;
-
     // 解析配置文件
     bool ParseConfig(const std::string& confPath);
     // 去除字符串首尾空白
@@ -94,12 +90,5 @@ private:
     std::thread             m_workerThread;
     std::atomic<bool>       m_running{false};
 };
-
-// ============= 便捷宏 =============
-#define LOG_DEBUG(fmt, ...) Logger::Instance()->Log(LogLevel::LOG_DEBUG, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
-#define LOG_INFO(fmt, ...)  Logger::Instance()->Log(LogLevel::LOG_INFO,  __FILE__, __LINE__, fmt, ##__VA_ARGS__)
-#define LOG_WARN(fmt, ...)  Logger::Instance()->Log(LogLevel::LOG_WARN,  __FILE__, __LINE__, fmt, ##__VA_ARGS__)
-#define LOG_ERROR(fmt, ...) Logger::Instance()->Log(LogLevel::LOG_ERROR, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
-#define LOG_FATAL(fmt, ...) Logger::Instance()->Log(LogLevel::LOG_FATAL, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
 
 #endif // LOG_H

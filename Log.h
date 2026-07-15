@@ -41,7 +41,7 @@ struct LogConfig {
 /// 日志类
 class Logger {
 public:
-    Logger() = default;
+    Logger();
     ~Logger();
 
     /// 从配置文件初始化

@@ -11,6 +11,10 @@
 #include <sstream>
 #include <algorithm>
 
+Logger::Logger() {
+    
+}
+
 Logger::~Logger() {
     Shutdown();
 }
